@@ -201,4 +201,23 @@ for branch_series in \
   run_tagger "$base_pattern" origin "$branch"
 done
 
+# Main's new series starts from an explicit v0.17.0-rc.0 seed.
+setup_repo v0.17.0-rc.0
+run_tagger 'v0\.17\.' origin master
+test -z "$(git -C "$runner_repo" tag --list 'v0.17.0-rc.1')" ||
+  fail "created a tag for main before it changed"
+commit_to_branch main-change
+run_tagger 'v0\.17\.' origin master
+assert_tag v0.17.0-rc.1
+assert_tag_points_to_ref v0.17.0-rc.1
+
+# The v2.16 release branch advances from the existing main seed tag.
+setup_repo v0.16.1-rc.0
+git -C "$source_repo" branch -m master release/v2.16
+git -C "$runner_repo" branch -m master release/v2.16
+commit_to_branch release-change
+run_tagger 'v0\.16\.' origin release/v2.16
+assert_tag v0.16.1-rc.1
+assert_tag_points_to_ref v0.16.1-rc.1 release/v2.16
+
 echo "tag-rc-if-ref-changed tests passed"
