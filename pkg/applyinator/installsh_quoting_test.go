@@ -1,3 +1,5 @@
+//go:build !windows
+
 package applyinator
 
 import (
@@ -6,7 +8,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"strings"
 	"testing"
 	"unicode"
@@ -49,18 +50,10 @@ func quotingDirNames(canary string) map[string]string {
 	}
 }
 
-func requireUnixShell(t *testing.T) {
-	t.Helper()
-	if runtime.GOOS == "windows" {
-		t.Skip("the scripts target Linux")
-	}
-}
-
 // runScriptFunc defines the functions of a script with eval, then runs snippet in dir. The extract
 // function returns the part of the script to evaluate.
 func runScriptFunc(t *testing.T, scriptPath string, extract func(string) string, dir string, env []string, snippet string) (string, error) {
 	t.Helper()
-	requireUnixShell(t)
 	abs, err := filepath.Abs(scriptPath)
 	if err != nil {
 		t.Fatal(err)
