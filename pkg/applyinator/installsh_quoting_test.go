@@ -31,9 +31,11 @@ func uninstallShFuncs(script string) string {
 	return "warn()" + body
 }
 
-// quotingDirNames returns directory names that a shell must treat as one literal word. Names that contain
-// a payload write to canary if the shell runs a second command.
-func quotingDirNames(canary string) map[string]string {
+// quotingDirNames returns directory names with characters that a shell treats in a special way. An unquoted
+// expansion splits a name at whitespace, so a command acts on the wrong paths. A quoted expansion keeps the
+// name as one word. The expansion of a variable never runs $(...), backticks, or ; from the value, so these
+// tests check path splitting only. TestSucRunShDoesNotParsePathAsShellCode covers code execution.
+func quotingDirNames() map[string]string {
 	return map[string]string{
 		"space":          "with space",
 		"tab":            "with\ttab",
@@ -42,9 +44,9 @@ func quotingDirNames(canary string) map[string]string {
 		"single quote":   "it's",
 		"double quote":   `say "hi"`,
 		"variable":       "$HOME",
-		"substitution":   "$(touch " + canary + ")",
-		"backtick":       "`touch " + canary + "`",
-		"semicolon":      "x;touch " + canary,
+		"substitution":   "$(id)",
+		"backtick":       "`id`",
+		"semicolon":      "x;id",
 		"backslash":      `back\slash`,
 		"leading option": "-rf x",
 	}
@@ -80,13 +82,6 @@ func mustMkdirAll(t *testing.T, path string) {
 	}
 }
 
-func requireNoCanary(t *testing.T, canary string) {
-	t.Helper()
-	if _, err := os.Stat(canary); !os.IsNotExist(err) {
-		t.Errorf("the script ran a second command: stat %s err = %v", canary, err)
-	}
-}
-
 func requireEmptyDir(t *testing.T, dir string) {
 	t.Helper()
 	entries, err := os.ReadDir(dir)
@@ -100,9 +95,7 @@ func requireEmptyDir(t *testing.T, dir string) {
 
 func TestInstallShEnsureDirectoriesQuotesPaths(t *testing.T) {
 	t.Parallel()
-	base := t.TempDir()
-	canary := filepath.Join(base, "canary")
-	for name, dirName := range quotingDirNames(canary) {
+	for name, dirName := range quotingDirNames() {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			root := t.TempDir()
@@ -141,7 +134,6 @@ func TestInstallShEnsureDirectoriesQuotesPaths(t *testing.T) {
 			if strings.Join(got, "|") != strings.Join(want, "|") {
 				t.Errorf("chown arguments = %q, want %q", got, want)
 			}
-			requireNoCanary(t, canary)
 		})
 	}
 }
@@ -152,9 +144,7 @@ func TestInstallShGenerateCattleIdentifierQuotesPaths(t *testing.T) {
 	if _, err := exec.LookPath("awk"); err != nil {
 		t.Skip("awk is not available")
 	}
-	base := t.TempDir()
-	canary := filepath.Join(base, "canary")
-	for name, dirName := range quotingDirNames(canary) {
+	for name, dirName := range quotingDirNames() {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			root := t.TempDir()
@@ -192,16 +182,13 @@ func TestInstallShGenerateCattleIdentifierQuotesPaths(t *testing.T) {
 				}
 			}
 			requireEmptyDir(t, cwd)
-			requireNoCanary(t, canary)
 		})
 	}
 }
 
 func TestUninstallShRemoveFilesQuotesPaths(t *testing.T) {
 	t.Parallel()
-	base := t.TempDir()
-	canary := filepath.Join(base, "canary")
-	for name, dirName := range quotingDirNames(canary) {
+	for name, dirName := range quotingDirNames() {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 			root := t.TempDir()
@@ -223,7 +210,7 @@ func TestUninstallShRemoveFilesQuotesPaths(t *testing.T) {
 			var decoys []string
 			for _, dir := range []string{varDir, configDir} {
 				for _, word := range strings.FieldsFunc(dir, unicode.IsSpace) {
-					if word == dir || word == canary {
+					if word == dir {
 						continue
 					}
 					if !filepath.IsAbs(word) {
@@ -257,7 +244,6 @@ func TestUninstallShRemoveFilesQuotesPaths(t *testing.T) {
 					t.Errorf("the script removed %q, which is not one of its paths: %v", decoy, statErr)
 				}
 			}
-			requireNoCanary(t, canary)
 		})
 	}
 }
@@ -357,5 +343,59 @@ func TestInstallShServiceUnitQuotesPaths(t *testing.T) {
 		if !re.MatchString(script) {
 			t.Errorf("the generated systemd unit does not quote the path in its %s line", name)
 		}
+	}
+}
+
+// TestSucRunShDoesNotParsePathAsShellCode runs the mktemp line of run.sh. This is the one place where a path
+// reaches a shell parser: the line hands it to a nested sh -c. The stub chroot runs the command without a
+// chroot, so the test needs no root. A name that contains touch writes to canary if the shell runs it as code.
+func TestSucRunShDoesNotParsePathAsShellCode(t *testing.T) {
+	t.Parallel()
+	var line string
+	for _, l := range strings.Split(readScript(t, sucRunShPath), "\n") {
+		if strings.HasPrefix(l, "TMPDIR=$(chroot /host") {
+			line = strings.TrimSuffix(l, "\r")
+		}
+	}
+	if line == "" {
+		t.Fatal("run.sh no longer has the TMPDIR=$(chroot /host ...) line")
+	}
+	stubs := t.TempDir()
+	if err := os.WriteFile(filepath.Join(stubs, "chroot"), []byte("#!/bin/sh\nshift\nexec \"$@\"\n"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	canary := filepath.Join(t.TempDir(), "canary")
+
+	names := map[string]string{
+		"space":        "with space",
+		"newline":      "x\ntouch " + canary,
+		"semicolon":    "x;touch " + canary,
+		"substitution": "$(touch " + canary + ")",
+		"backtick":     "`touch " + canary + "`",
+		"quotes":       `it's "quoted"`,
+	}
+	for name, dirName := range names {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+			base := filepath.Join(t.TempDir(), dirName)
+			mustMkdirAll(t, base)
+
+			cmd := exec.Command("sh", "-c", `PATH="$STUBS:$PATH"; `+line+`; printf %s "$TMPDIR"`)
+			cmd.Dir = t.TempDir()
+			cmd.Env = append(os.Environ(), "STUBS="+stubs, "TMPDIRBASE="+base)
+			out, err := cmd.CombinedOutput()
+			if err != nil {
+				t.Fatalf("the line failed: %v\n%s", err, out)
+			}
+			if !strings.HasPrefix(string(out), base+string(filepath.Separator)) {
+				t.Errorf("mktemp did not create a directory inside %q, output: %q", base, out)
+			}
+			if info, statErr := os.Stat(string(out)); statErr != nil || !info.IsDir() {
+				t.Errorf("the temporary directory %q does not exist: %v", out, statErr)
+			}
+			if _, statErr := os.Stat(canary); !os.IsNotExist(statErr) {
+				t.Errorf("the path ran as shell code: stat %s err = %v", canary, statErr)
+			}
+		})
 	}
 }
