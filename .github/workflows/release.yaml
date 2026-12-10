@@ -298,7 +298,7 @@ jobs:
           app-id: ${{ env.APP_ID }}
           private-key: ${{ env.PRIVATE_KEY }}
           owner: rancher
-          repositories: rancher
+          repositories: rancher,wins
           permission-actions: write
       - name: Determine release branch from tag
         id: release-ref
