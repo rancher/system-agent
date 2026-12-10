@@ -300,29 +300,41 @@ jobs:
           owner: rancher
           repositories: rancher
           permission-actions: write
-      - name: Determine Rancher ref from tag
-        id: rancher-ref
+      - name: Determine release branch from tag
+        id: release-ref
         shell: bash
         run: |
           set -euo pipefail
 
           case "${GITHUB_REF_NAME}" in
-            v0.16.*) rancher_ref=release/v2.16 ;;
-            v0.15.*) rancher_ref=release/v2.15 ;;
-            v0.14.*) rancher_ref=release/v2.14 ;;
-            v0.13.*) rancher_ref=release/v2.13 ;;
-            *) rancher_ref=notfound ;;
+            v0.16.*) target_branch=release/v2.16 ;;
+            v0.15.*) target_branch=release/v2.15 ;;
+            v0.14.*) target_branch=release/v2.14 ;;
+            v0.13.*) target_branch=release/v2.13 ;;
+            *) target_branch=notfound ;;
           esac
 
-          printf 'rancher_ref=%s\n' "$rancher_ref" >> "$GITHUB_OUTPUT"
-      - name: Dispatch System Agent upgrade
-        if: ${{ steps.rancher-ref.outputs.rancher_ref != 'notfound' }}
+          printf 'target_branch=%s\n' "$target_branch" >> "$GITHUB_OUTPUT"
+      - name: Dispatch Wins system-agent upgrade
+        if: ${{ steps.release-ref.outputs.target_branch != 'notfound' }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
-          gh workflow run "System Agent Upgrade" \
-            --repo rancher/rancher \
-            --ref "${{ steps.rancher-ref.outputs.rancher_ref }}" \
+          gh workflow run system-agent-upgrade.yml \
+            --repo rancher/wins \
+            --ref main \
             -f system_agent_version="${GITHUB_REF_NAME}" \
+            -f target_branch="${{ steps.release-ref.outputs.target_branch }}" \
             -f source_author="${GITHUB_ACTOR}" \
             -f source_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+      - name: Dispatch Rancher system-agent upgrade
+        if: ${{ steps.release-ref.outputs.target_branch != 'notfound' }}
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+        run: |
+          gh workflow run updatecli \
+            --repo rancher/rancher \
+            --ref "${{ steps.release-ref.outputs.target_branch }}" \
+            -f target=system-agent \
+            -f tag="${GITHUB_REF_NAME}"
+
