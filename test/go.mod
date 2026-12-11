@@ -1,6 +1,8 @@
 module github.com/rancher/system-agent/test
 
-go 1.27.0
+go 1.26.0
+
+toolchain go1.26.12
 
 replace (
 	github.com/rancher/system-agent => ../
