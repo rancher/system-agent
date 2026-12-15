@@ -16,7 +16,8 @@ Starting with releases after `v0.3.16`, system-agent minor versions are aligned 
 
 | System-agent Branch | Rancher Release Line | Tag Format |
 |---------------------|----------------------|------------|
-| `main`              | `main`               | `vX.Y.Z`   |
+| `main`              | `main`               | `v0.17.x`  |
+| `release/v2.16`     | `v2.16`              | `v0.16.x`  |
 | `release/v2.15`     | `v2.15`              | `v0.15.x`  |
 | `release/v2.14`     | `v2.14`              | `v0.14.x`  |
 | `release/v2.13`     | `v2.13`              | `v0.13.x`  |
@@ -30,14 +31,17 @@ When you create a new `release/vX.Y` branch, update these files on `main`:
 | File                                                  | Change                                                                             |
 |-------------------------------------------------------|------------------------------------------------------------------------------------|
 | `.github/workflows/daily-rc-tag.yaml`                 | Add the branch and its `v0.<minor>.` base pattern to the matrix.                   |
+| `.github/workflows/release.yaml`                      | Map the tag series to the Rancher branch that receives upgrade dispatches.        |
 | `.github/workflows/bump-rancher-image-scheduled.yaml` | Add the branch to the matrix. Add it only if the branch has the integration tests. |
 | `.github/renovate.json`                               | Add the branch to `baseBranchPatterns` and add a `packageRules` entry.             |
 | This README                                           | Add the branch to the tables above.                                                |
 
 Schedules run only from the default branch, so do not copy the scheduled workflows to a release branch.
-Also update the `RANCHER_IMAGE` and `CATTLE_AGENT_IMAGE` tags in `.github/workflows/integration-tests.yaml`,
-`scripts/integration-tests` and `scripts/fetch-provisioning-tests` on the new branch to its Rancher line (for example `v2.17-<sha>-head`).
-The bump workflow keeps the Rancher line of the current tag, and it does not change the line.
+The main branch should use the current Rancher main image line (`v2.17`); release branches should use their
+corresponding Rancher line (for example `v2.16`). Update the matching `RANCHER_IMAGE` and `CATTLE_AGENT_IMAGE`
+tags in `.github/workflows/integration-tests.yaml`, `scripts/integration-tests` and `scripts/fetch-provisioning-tests`,
+and keep `CATTLE_K3S_VERSION` aligned with the selected Rancher image. The scheduled bump workflow keeps the
+Rancher line of the current tag; it does not change the line.
 
 ## Building
 
@@ -61,17 +65,24 @@ branch has changed since its latest tag:
 
 | Branch | Tag series |
 | --- | --- |
-| `main` | `v0.16.N-rc.M` |
+| `main` | `v0.17.N-rc.M` |
+| `release/v2.16` | `v0.16.N-rc.M` |
 | `release/v2.15` | `v0.15.N-rc.M` |
 | `release/v2.14` | `v0.14.N-rc.M` |
 | `release/v2.13` | `v0.13.N-rc.M` |
 
-Stable tags are created manually. When the next base version is ready, update
-the corresponding base pattern in `.github/workflows/daily-rc-tag.yaml`; the
-workflow then increments the patch number and continues the new `-rc.M`
-series. A pushed tag runs the release
-workflow, which publishes the images and release binaries and dispatches the
-matching Rancher branch's System Agent upgrade workflow.
+Seed a new tag series before enabling its daily automation. The `main` series
+starts with `v0.17.0-rc.0`; the existing `v0.16.1-rc.0` tag seeds the
+`release/v2.16` series. Stable tags are created manually. When the next base
+version is ready, update the corresponding base pattern in
+`.github/workflows/daily-rc-tag.yaml`; the workflow increments the patch number
+or RC number as appropriate. A pushed tag runs the release workflow, which
+publishes the images and release binaries and dispatches the matching Rancher
+branch's System Agent upgrade workflow.
+
+The corresponding Rancher `build.yaml` and Updatecli release selection must
+also be updated separately when a new main tag series is introduced; that
+Rancher-side change is not part of this repository's release automation.
 
 ## Running
 

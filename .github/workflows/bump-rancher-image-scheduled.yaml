@@ -18,6 +18,7 @@ jobs:
         # Only branches that contain the provisioning tests.
         branch:
           - main
+          - release/v2.16
           - release/v2.15
     uses: ./.github/workflows/bump-rancher-image.yaml
     with:

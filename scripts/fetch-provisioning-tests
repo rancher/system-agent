@@ -10,10 +10,10 @@ mkdir -p rancher
 GIT_URL=${GIT_URL:-https://github.com/rancher/rancher.git}
 GIT_BRANCH=${GIT_BRANCH:-main}
 
-RANCHER_IMAGE=${RANCHER_IMAGE:-rancher/rancher:v2.16-d27a28d86da6a7a105860a91b76ec2fd15b56beb-head}
+RANCHER_IMAGE=${RANCHER_IMAGE:-rancher/rancher:v2.17-619bd4850d9278f7d11847bf3d6d6a16dc5c1a83-head}
 
 # Pin the test tree to the commit the image was built from, so tests and binary match.
-# Image tags look like v2.16-<40 char sha>-head. Other tags keep the unpinned clone.
+# Image tags look like v2.<minor>-<40 char sha>-head. Other tags keep the unpinned clone.
 if [ -z "$RANCHER_COMMIT" ]; then
     RANCHER_COMMIT=$(echo "${RANCHER_IMAGE##*:}" | sed -nE 's/^.*-([0-9a-f]{40})-head$/\1/p')
 fi

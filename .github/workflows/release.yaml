@@ -328,14 +328,14 @@ jobs:
             -f target_branch="${{ steps.release-ref.outputs.target_branch }}" \
             -f source_author="${GITHUB_ACTOR}" \
             -f source_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
-      - name: Dispatch System Agent upgrade
+      - name: Dispatch Rancher system-agent upgrade
         if: ${{ steps.release-ref.outputs.target_branch != 'notfound' }}
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
         run: |
-          gh workflow run "System Agent Upgrade" \
+          gh workflow run updatecli \
             --repo rancher/rancher \
             --ref "${{ steps.release-ref.outputs.target_branch }}" \
-            -f system_agent_version="${GITHUB_REF_NAME}" \
-            -f source_author="${GITHUB_ACTOR}" \
-            -f source_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}"
+            -f target=system-agent \
+            -f tag="${GITHUB_REF_NAME}"
+
