@@ -71,8 +71,8 @@ uninstall_disable_services()
 uninstall_remove_files() {
     rm -f /etc/systemd/system/rancher-system-agent.service
     rm -f /etc/systemd/system/rancher-system-agent.env
-    rm -rf ${CATTLE_AGENT_VAR_DIR}
-    rm -rf ${CATTLE_AGENT_CONFIG_DIR}
+    rm -rf "${CATTLE_AGENT_VAR_DIR}"
+    rm -rf "${CATTLE_AGENT_CONFIG_DIR}"
     rm -f "${CATTLE_AGENT_BIN_PREFIX}/bin/rancher-system-agent"
 }
 

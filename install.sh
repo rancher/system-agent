@@ -451,14 +451,14 @@ setup_env() {
 }
 
 ensure_directories() {
-    mkdir -p ${CATTLE_AGENT_VAR_DIR}/interlock
-    mkdir -p ${CATTLE_AGENT_CONFIG_DIR}
-    chmod 700 ${CATTLE_AGENT_VAR_DIR}
-    chmod 700 ${CATTLE_AGENT_VAR_DIR}/interlock
-    chmod 700 ${CATTLE_AGENT_CONFIG_DIR}
-    chown root:root ${CATTLE_AGENT_VAR_DIR}
-    chown root:root ${CATTLE_AGENT_VAR_DIR}/interlock
-    chown root:root ${CATTLE_AGENT_CONFIG_DIR}
+    mkdir -p "${CATTLE_AGENT_VAR_DIR}/interlock"
+    mkdir -p "${CATTLE_AGENT_CONFIG_DIR}"
+    chmod 700 "${CATTLE_AGENT_VAR_DIR}"
+    chmod 700 "${CATTLE_AGENT_VAR_DIR}/interlock"
+    chmod 700 "${CATTLE_AGENT_CONFIG_DIR}"
+    chown root:root "${CATTLE_AGENT_VAR_DIR}"
+    chown root:root "${CATTLE_AGENT_VAR_DIR}/interlock"
+    chown root:root "${CATTLE_AGENT_CONFIG_DIR}"
 }
 
 # setup_arch set arch and suffix,
@@ -589,18 +589,18 @@ EnvironmentFile=-/etc/systemd/system/rancher-system-agent.env
 Type=simple
 Restart=always
 RestartSec=5s
-Environment=CATTLE_LOGLEVEL=${CATTLE_AGENT_LOGLEVEL}
-Environment=CATTLE_AGENT_CONFIG=${CATTLE_AGENT_CONFIG_DIR}/config.yaml
-Environment=CATTLE_AGENT_STRICT_VERIFY=${CATTLE_AGENT_STRICT_VERIFY}
+Environment="CATTLE_LOGLEVEL=${CATTLE_AGENT_LOGLEVEL}"
+Environment="CATTLE_AGENT_CONFIG=${CATTLE_AGENT_CONFIG_DIR}/config.yaml"
+Environment="CATTLE_AGENT_STRICT_VERIFY=${CATTLE_AGENT_STRICT_VERIFY}"
 ExecStartPre=-/bin/rm -f "${CATTLE_AGENT_VAR_DIR}/interlock/applyinator-active"
-ExecStart=${CATTLE_AGENT_BIN_PREFIX}/bin/rancher-system-agent sentinel
+ExecStart="${CATTLE_AGENT_BIN_PREFIX}/bin/rancher-system-agent" sentinel
 EOF
 
     umask "${UMASK}"
 }
 
 download_rancher_files() {
-  mkdir -p ${CATTLE_AGENT_BIN_PREFIX}/bin
+  mkdir -p "${CATTLE_AGENT_BIN_PREFIX}/bin"
 
   download_rancher_file "rancher-system-agent" "binary" "${CATTLE_AGENT_BINARY_URL}" "${CATTLE_AGENT_BINARY_LOCAL}" "${CATTLE_AGENT_BINARY_LOCAL_LOCATION}" "${BINARY_SOURCE}" "${CATTLE_AGENT_BINARY_CHECKSUM}"
   download_rancher_file "rancher-system-agent-uninstall.sh" "script" "${CATTLE_AGENT_UNINSTALL_URL}" "${CATTLE_AGENT_UNINSTALL_LOCAL}" "${CATTLE_AGENT_UNINSTALL_LOCAL_LOCATION}" "${UNINSTALL_SOURCE}" "${CATTLE_AGENT_UNINSTALL_CHECKSUM}"
@@ -676,7 +676,7 @@ validate_ca_checksum() {
             if [ "$(in_no_proxy ${CATTLE_AGENT_BINARY_URL})" = "0" ]; then
                 noproxy="--noproxy '*'"
             fi
-            RESPONSE=$(curl $noproxy --connect-timeout 60 --max-time 60 --write-out "%{http_code}\n" --insecure ${CURL_LOG} -fL "${CATTLE_SERVER}/${CACERTS_PATH}" -o ${CACERT})
+            RESPONSE=$(curl $noproxy --connect-timeout 60 --max-time 60 --write-out "%{http_code}\n" --insecure ${CURL_LOG} -fL "${CATTLE_SERVER}/${CACERTS_PATH}" -o "${CACERT}")
             case "${RESPONSE}" in
             200)
                 info "Successfully downloaded CA certificate"
@@ -847,7 +847,7 @@ preserveWorkDirectory: ${CATTLE_PRESERVE_WORKDIR}
 EOF
     umask "${UMASK}"
     if [ "${CATTLE_REMOTE_ENABLED}" = "true" ]; then
-        echo connectionInfoFile: ${CATTLE_AGENT_VAR_DIR}/rancher2_connection_info.json >> "${CATTLE_AGENT_CONFIG_DIR}/config.yaml"
+        echo "connectionInfoFile: ${CATTLE_AGENT_VAR_DIR}/rancher2_connection_info.json" >> "${CATTLE_AGENT_CONFIG_DIR}/config.yaml"
     fi
 }
 
@@ -855,7 +855,7 @@ generate_cattle_identifier() {
     if [ -z "${CATTLE_ID}" ]; then
         info "Generating Cattle ID"
         if [ -f "${CATTLE_AGENT_CONFIG_DIR}/cattle-id" ]; then
-            CATTLE_ID=$(cat ${CATTLE_AGENT_CONFIG_DIR}/cattle-id);
+            CATTLE_ID=$(cat "${CATTLE_AGENT_CONFIG_DIR}/cattle-id");
             if [ -z "${CATTLE_ID}" ]; then
               fatal "Cattle ID was empty, aborting installation"
             fi
@@ -866,9 +866,9 @@ generate_cattle_identifier() {
         CATTLE_ID=$(dd if=/dev/urandom count=1 bs=512 2>/dev/null | sha256sum | awk '{print $1}' | head -c 63);
         UMASK=$(umask)
         umask 0177
-        echo "${CATTLE_ID}" > ${CATTLE_AGENT_CONFIG_DIR}/cattle-id
+        echo "${CATTLE_ID}" > "${CATTLE_AGENT_CONFIG_DIR}/cattle-id"
         umask "${UMASK}"
-        if [ ! -s ${CATTLE_AGENT_CONFIG_DIR}/cattle-id ]; then
+        if [ ! -s "${CATTLE_AGENT_CONFIG_DIR}/cattle-id" ]; then
           fatal "Cattle ID could not be persisted. Aborting installation"
         fi
         return
@@ -891,9 +891,9 @@ create_env_file() {
     for i in "HTTP_PROXY" "HTTPS_PROXY" "NO_PROXY"; do
       eval v=\"\$$i\"
       if [ -z "${v}" ]; then
-        env | grep -E -i "^${i}" | tee -a ${FILE_SA_ENV} >/dev/null
+        env | grep -E -i "^${i}" | tee -a "${FILE_SA_ENV}" >/dev/null
       else
-        echo "$i=$v" | tee -a ${FILE_SA_ENV} >/dev/null
+        echo "$i=$v" | tee -a "${FILE_SA_ENV}" >/dev/null
       fi
     done
 
@@ -901,9 +901,9 @@ create_env_file() {
     if check_target_mountpoint || check_target_ro; then
       info "${DEFAULT_BIN_PREFIX} is unsuitable for installation: adding fallback path to systemd unit env file."
       if [ -n "${CATTLE_AGENT_FALLBACK_PATH}" ]; then
-        echo "PATH=${PATH}:${CATTLE_AGENT_FALLBACK_PATH}" | tee -a ${FILE_SA_ENV} >/dev/null
+        echo "PATH=${PATH}:${CATTLE_AGENT_FALLBACK_PATH}" | tee -a "${FILE_SA_ENV}" >/dev/null
       else
-        echo "PATH=${PATH}:/opt/rke2/bin:/opt/bin" | tee -a ${FILE_SA_ENV} >/dev/null
+        echo "PATH=${PATH}:/opt/rke2/bin:/opt/bin" | tee -a "${FILE_SA_ENV}" >/dev/null
       fi
     fi
 }
@@ -949,7 +949,7 @@ do_install() {
     ensure_directories
     verify_downloader curl || fatal "can not find curl for downloading files"
 
-    touch ${CATTLE_AGENT_VAR_DIR}/interlock/restart-pending
+    touch "${CATTLE_AGENT_VAR_DIR}/interlock/restart-pending"
     ensure_applyinator_not_active
 
     if [ -z "${CATTLE_CA_CHECKSUM}" ] && [ $(echo "${CATTLE_AGENT_STRICT_VERIFY}" | tr '[:upper:]' '[:lower:]') = "true" ]; then
@@ -977,7 +977,7 @@ do_install() {
     systemctl enable rancher-system-agent
     info "Starting/restarting rancher-system-agent.service"
     systemctl restart rancher-system-agent
-    rm -f ${CATTLE_AGENT_VAR_DIR}/interlock/restart-pending
+    rm -f "${CATTLE_AGENT_VAR_DIR}/interlock/restart-pending"
 }
 
 do_install "$@"
