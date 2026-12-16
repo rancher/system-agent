@@ -7,7 +7,7 @@ TMPDIRBASE=${CATTLE_AGENT_VAR_DIR}/tmp
 
 mkdir -p "/host${TMPDIRBASE}"
 
-TMPDIR=$(chroot /host /bin/sh -c "mktemp -d -p ${TMPDIRBASE}")
+TMPDIR=$(chroot /host /bin/sh -c 'mktemp -d -p "$1"' sh "${TMPDIRBASE}")
 
 cleanup() {
     rm -rf "/host${TMPDIR}"
@@ -24,17 +24,17 @@ chmod +x "/host${TMPDIR}/rancher-system-agent-uninstall.sh"
 
 if [ -n "$SYSTEM_UPGRADE_NODE_NAME" ]; then
     NODE_FILE=/host${TMPDIR}/node.yaml
-    kubectl get node ${SYSTEM_UPGRADE_NODE_NAME} -o yaml > $NODE_FILE
-    if [ -z "$CATTLE_ROLE_ETCD" ] && grep -q 'node-role.kubernetes.io/etcd: "true"' $NODE_FILE; then
+    kubectl get node "${SYSTEM_UPGRADE_NODE_NAME}" -o yaml > "$NODE_FILE"
+    if [ -z "$CATTLE_ROLE_ETCD" ] && grep -q 'node-role.kubernetes.io/etcd: "true"' "$NODE_FILE"; then
         export CATTLE_ROLE_ETCD=true
     fi
-    if [ -z "$CATTLE_ROLE_CONTROLPLANE" ] && grep -q 'node-role.kubernetes.io/controlplane: "true"' $NODE_FILE; then
+    if [ -z "$CATTLE_ROLE_CONTROLPLANE" ] && grep -q 'node-role.kubernetes.io/controlplane: "true"' "$NODE_FILE"; then
         export CATTLE_ROLE_CONTROLPLANE=true
     fi
-    if [ -z "$CATTLE_ROLE_CONTROLPLANE" ] && grep -q 'node-role.kubernetes.io/control-plane: "true"' $NODE_FILE; then
+    if [ -z "$CATTLE_ROLE_CONTROLPLANE" ] && grep -q 'node-role.kubernetes.io/control-plane: "true"' "$NODE_FILE"; then
         export CATTLE_ROLE_CONTROLPLANE=true
     fi
-    if [ -z "$CATTLE_ROLE_WORKER" ] && grep -q 'node-role.kubernetes.io/worker: "true"' $NODE_FILE; then
+    if [ -z "$CATTLE_ROLE_WORKER" ] && grep -q 'node-role.kubernetes.io/worker: "true"' "$NODE_FILE"; then
         export CATTLE_ROLE_WORKER=true
     fi
     export CATTLE_NODE_NAME="${SYSTEM_UPGRADE_NODE_NAME}"
@@ -42,8 +42,8 @@ fi
 
 export CATTLE_AGENT_BINARY_LOCAL=true
 export CATTLE_AGENT_UNINSTALL_LOCAL=true
-export CATTLE_AGENT_BINARY_LOCAL_LOCATION=${TMPDIR}/rancher-system-agent
-export CATTLE_AGENT_UNINSTALL_LOCAL_LOCATION=${TMPDIR}/rancher-system-agent-uninstall.sh
+export CATTLE_AGENT_BINARY_LOCAL_LOCATION="${TMPDIR}/rancher-system-agent"
+export CATTLE_AGENT_UNINSTALL_LOCAL_LOCATION="${TMPDIR}/rancher-system-agent-uninstall.sh"
 
 RUN_SCRIPT=${TMPDIR}/install.sh
 if [ "${UNINSTALL}" = "true" ]; then
