@@ -14,6 +14,7 @@ import (
 )
 
 const (
+	installShPath   = "../../install.sh"
 	uninstallShPath = "../../system-agent-uninstall.sh"
 	sucRunShPath    = "../../package/suc/run.sh"
 )
