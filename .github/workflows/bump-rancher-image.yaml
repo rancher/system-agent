@@ -43,7 +43,7 @@ jobs:
 
       # Push token: the bump changes .github/workflows/integration-tests.yaml, so it needs the workflows permission.
       - name: Create push token
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: push-token
         with:
           app-id: ${{ env.PUSH_APP_ID }}
@@ -55,7 +55,7 @@ jobs:
 
       # PR token: opens or updates the pull request.
       - name: Create PR token
-        uses: actions/create-github-app-token@bcd2ba49218906704ab6c1aa796996da409d3eb1 # v3.2.0
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
         id: pr-token
         with:
           app-id: ${{ env.PR_APP_ID }}
