@@ -63,8 +63,8 @@ jobs:
           sudo ln -sf /usr/bin/xtables-legacy-multi /usr/bin/ip6tables-restore
       - name: Pre-pull container images
         env:
-          CATTLE_AGENT_IMAGE: rancher/rancher-agent:v2.17-1261df0ec46d9d2e32669bdcc079e039bf63ada5-head
-          RANCHER_IMAGE: rancher/rancher:v2.17-1261df0ec46d9d2e32669bdcc079e039bf63ada5-head
+          CATTLE_AGENT_IMAGE: rancher/rancher-agent:v2.17-6555af6eb6b113a71e237b80f23ae81625c02c7b-head
+          RANCHER_IMAGE: rancher/rancher:v2.17-6555af6eb6b113a71e237b80f23ae81625c02c7b-head
         run: |
           sudo docker pull "$RANCHER_IMAGE" &
           sudo docker pull "$CATTLE_AGENT_IMAGE" &
