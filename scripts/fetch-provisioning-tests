@@ -10,7 +10,7 @@ mkdir -p rancher
 GIT_URL=${GIT_URL:-https://github.com/rancher/rancher.git}
 GIT_BRANCH=${GIT_BRANCH:-main}
 
-RANCHER_IMAGE=${RANCHER_IMAGE:-rancher/rancher:v2.17-1261df0ec46d9d2e32669bdcc079e039bf63ada5-head}
+RANCHER_IMAGE=${RANCHER_IMAGE:-rancher/rancher:v2.17-6555af6eb6b113a71e237b80f23ae81625c02c7b-head}
 
 # Pin the test tree to the commit the image was built from, so tests and binary match.
 # Image tags look like v2.<minor>-<40 char sha>-head. Other tags keep the unpinned clone.
